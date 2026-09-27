@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import '../services/ares_service.dart';
 
-/// ARES'in o anki durumunu (dinliyor / işliyor / konuşuyor) ekranın
-/// altında küçük bir bilgi kartı olarak gösterir. Pasif durumdayken
-/// hiçbir şey göstermez, ana ekranı kapatmaz.
+/// ARES durum karti. Kapat (X) ile pasife alinabilir.
 class AresOverlay extends StatelessWidget {
   final AresService ares;
 
@@ -26,7 +24,7 @@ class AresOverlay extends StatelessWidget {
             ikon = Icons.mic;
             break;
           case AresDurum.isliyorum:
-            baslik = 'İşleniyor...';
+            baslik = 'Isleniyor...';
             ikon = Icons.hourglass_top;
             break;
           case AresDurum.konusuyor:
@@ -44,14 +42,15 @@ class AresOverlay extends StatelessWidget {
             : ares.sonYanit;
 
         return Positioned(
-          left: 40,
-          right: 40,
-          bottom: 60,
-          child: IgnorePointer(
+          left: 28,
+          right: 28,
+          bottom: 48,
+          child: Material(
+            color: Colors.transparent,
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 18),
+              padding: const EdgeInsets.fromLTRB(16, 14, 8, 16),
               decoration: BoxDecoration(
-                color: Colors.black.withOpacity(0.78),
+                color: Colors.black.withOpacity(0.85),
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(color: const Color(0xFF00BFFF), width: 1.6),
                 boxShadow: [
@@ -66,24 +65,34 @@ class AresOverlay extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Row(
-                    mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(ikon, color: const Color(0xFF00BFFF), size: 20),
                       const SizedBox(width: 8),
-                      Text(
-                        baslik,
-                        style: const TextStyle(
-                          color: Color(0xFF00BFFF),
-                          fontWeight: FontWeight.bold,
-                          fontSize: 14,
-                          letterSpacing: 1,
+                      Expanded(
+                        child: Text(
+                          baslik,
+                          style: const TextStyle(
+                            color: Color(0xFF00BFFF),
+                            fontWeight: FontWeight.bold,
+                            fontSize: 14,
+                            letterSpacing: 1,
+                          ),
                         ),
+                      ),
+                      // Kapat dugmesi
+                      IconButton(
+                        tooltip: 'Kapat',
+                        onPressed: () => ares.kapat(),
+                        icon: const Icon(Icons.close, color: Colors.white70, size: 22),
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
                       ),
                     ],
                   ),
                   if (ares.sonSoylenen.isNotEmpty &&
-                      (ares.durum == AresDurum.isliyorum || ares.durum == AresDurum.konusuyor)) ...[
-                    const SizedBox(height: 8),
+                      (ares.durum == AresDurum.isliyorum ||
+                          ares.durum == AresDurum.konusuyor)) ...[
+                    const SizedBox(height: 6),
                     Text(
                       'Siz: "${ares.sonSoylenen}"',
                       textAlign: TextAlign.center,
