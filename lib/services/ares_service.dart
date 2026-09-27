@@ -366,8 +366,18 @@ class AresService extends ChangeNotifier {
         if (sonHata.contains('401') ||
             sonHata.contains('403') ||
             sonHata.contains('API_KEY')) {
-          rethrow;
+          throw Exception(
+            'Gemini API anahtari gecersiz veya yetkisiz. Ayarlardan kontrol et.',
+          );
         }
+        if (sonHata.contains('429') || sonHata.contains('quota')) {
+          throw Exception(
+            'Gemini kotan doldu (429). Birkaç dakika bekle veya '
+            'AI Studio\'da yeni anahtar / faturalandirma kontrol et. '
+            'Yerel komutlar (saat, tarih) kotasiz calisir.',
+          );
+        }
+        // 404 -> sonraki modele gec
       }
     }
     throw Exception(
