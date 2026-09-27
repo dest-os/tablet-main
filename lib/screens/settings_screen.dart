@@ -115,7 +115,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       s.customApiBaseUrl = _customUrlCtrl.text;
       s.sahipAdi = _sahipCtrl.text;
       s.asistanAdi = _asistanCtrl.text;
-      s.geminiModel = _modelCtrl.text.isEmpty ? 'gemini-2.0-flash' : _modelCtrl.text;
+      s.geminiModel = _modelCtrl.text.isEmpty ? 'gemini-1.5-flash' : _modelCtrl.text;
       s.dinlemeSuresi = _dinlemeSuresi.clamp(3, 15);
       s.alkisHassasiyeti = _alkisHassasiyeti;
       s.birincilApi = _birincilApi;
@@ -136,7 +136,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
 
   Future<void> _baglantiTesti() async {
-    // Önce formdaki değerleri settings'e yaz (kaydetmeden)
+    // Formdaki degerleri yaz + diske kaydet (ARES de ayni anahtarlari gorsun)
     final s = widget.settings;
     s.geminiApiKey = _geminiCtrl.text;
     s.openaiApiKey = _openaiCtrl.text;
@@ -148,18 +148,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
         : _nvidiaModelCtrl.text;
     s.customApiKey = _customKeyCtrl.text;
     s.customApiBaseUrl = _customUrlCtrl.text;
+    s.customAgentName =
+        _agentNameCtrl.text.isEmpty ? 'Hermes' : _agentNameCtrl.text;
+    s.geminiModel =
+        _modelCtrl.text.isEmpty ? 'gemini-1.5-flash' : _modelCtrl.text;
     s.birincilApi = _birincilApi;
     setState(() {
       _testEdiliyor = true;
       _testSonucu = null;
     });
     try {
+      await s.kaydet();
       final sonuc = await LlmService(s).baglantiTesti();
-      setState(() => _testSonucu = sonuc);
+      if (mounted) setState(() => _testSonucu = sonuc);
     } catch (e) {
-      setState(() => _testSonucu = 'Hata: $e');
+      if (mounted) setState(() => _testSonucu = 'Hata: $e');
     } finally {
-      setState(() => _testEdiliyor = false);
+      if (mounted) setState(() => _testEdiliyor = false);
     }
   }
 
@@ -455,7 +460,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             _normalAlan(
               etiket: 'Gemini Model Adı',
               controller: _modelCtrl,
-              ipucu: 'gemini-2.0-flash',
+              ipucu: 'gemini-1.5-flash',
             ),
             _apiAlani(
               etiket: 'OpenAI API Anahtarı (opsiyonel)',
