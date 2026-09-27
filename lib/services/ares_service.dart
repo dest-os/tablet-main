@@ -337,7 +337,7 @@ class AresService extends ChangeNotifier {
     final base64Ses = base64Encode(bayt);
 
     final model = settings.geminiModel.trim().isEmpty
-        ? 'gemini-2.0-flash'
+        ? 'gemini-1.5-flash'
         : settings.geminiModel.trim();
 
     final url = Uri.parse(
@@ -463,13 +463,21 @@ class AresService extends ChangeNotifier {
       }
     }
 
-    // Kural eşleşmedi → birincil beyin ile kısa akıllı yanıt dene
-    final llm = LlmService(settings);
-    final akilli = await llm.akilliYanit(soylenen);
-    if (akilli != null && akilli.isNotEmpty) {
-      await konus(akilli);
-    } else {
-      await konus(cfg.anlasilmadiMesaji);
+    // Kural eslesmedi → birincil beyin ile kisa akilli yanit dene
+    try {
+      final llm = LlmService(settings);
+      final akilli = await llm.akilliYanit(soylenen);
+      if (akilli.trim().isNotEmpty) {
+        await konus(akilli);
+      } else {
+        await konus(cfg.anlasilmadiMesaji);
+      }
+    } catch (e) {
+      debugPrint('ARES akilli yanit hatasi: $e');
+      await konus(
+        'Komutu anlayamadim ve beyin yanit veremedi. '
+        'Ayarlardan API anahtarini ve birincil beyni kontrol et.',
+      );
     }
   }
 
