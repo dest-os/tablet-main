@@ -22,27 +22,31 @@ class ClapWakeService {
 
   /// Debounce süresi (aynı çırpmanın yankısını yok say)
   Duration get _debounce {
-    final h = _settings?.alkisHassasiyeti ?? 'orta';
+    final h = _settings?.alkisHassasiyeti ?? 'yuksek';
     switch (h) {
       case 'düşük':
-        return const Duration(milliseconds: 450);
+      case 'dusuk':
+        return const Duration(milliseconds: 400);
       case 'yüksek':
-        return const Duration(milliseconds: 200);
+      case 'yuksek':
+        return const Duration(milliseconds: 150);
       default:
-        return const Duration(milliseconds: 300);
+        return const Duration(milliseconds: 220);
     }
   }
 
-  /// İki çırpma arasındaki maksimum süre
+  /// Iki cirpma arasindaki maksimum sure (daha genis pencere)
   Duration get _ciftCirpmaSuresi {
-    final h = _settings?.alkisHassasiyeti ?? 'orta';
+    final h = _settings?.alkisHassasiyeti ?? 'yuksek';
     switch (h) {
       case 'düşük':
-        return const Duration(milliseconds: 2000);
+      case 'dusuk':
+        return const Duration(milliseconds: 2200);
       case 'yüksek':
-        return const Duration(milliseconds: 1200);
+      case 'yuksek':
+        return const Duration(milliseconds: 1800);
       default:
-        return const Duration(milliseconds: 1500);
+        return const Duration(milliseconds: 2000);
     }
   }
 
