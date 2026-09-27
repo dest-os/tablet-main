@@ -335,15 +335,19 @@ class AresService extends ChangeNotifier {
     final bayt = await sesDosyasi.readAsBytes();
     final base64Ses = base64Encode(bayt);
 
-    final tercih = settings.geminiModel.trim();
-    // Yeni kullanicilarda lite/eski modeller 404 veriyor; sadece guncel stabil.
+    // Her seferinde ayarlardan guncel model oku
+    await settings.yukle();
+    final tercih = settings.geminiModel.trim().isEmpty
+        ? 'gemini-3.8-flash'
+        : settings.geminiModel.trim();
+
+    // Once secili model; basarisizsa sadece 3.x flash (2.5 yok - yeni kullanicida 404)
     final modeller = <String>[
-      if (tercih.isNotEmpty) tercih,
+      tercih,
       'gemini-3.8-flash',
       'gemini-3.7-flash',
       'gemini-3.6-flash',
       'gemini-3.5-flash',
-      'gemini-2.5-flash',
     ];
     final sirali = <String>[];
     for (final m in modeller) {
@@ -353,14 +357,22 @@ class AresService extends ChangeNotifier {
     String sonHata = '';
     for (final model in sirali) {
       try {
-        return await _geminiSesTekModel(base64Ses, model);
+        final metin = await _geminiSesTekModel(base64Ses, model);
+        debugPrint('ARES STT basarili model: $model');
+        return metin;
       } catch (e) {
         sonHata = e.toString();
         debugPrint('ARES STT model $model hata: $e');
-        if (sonHata.contains('401') || sonHata.contains('403')) rethrow;
+        if (sonHata.contains('401') ||
+            sonHata.contains('403') ||
+            sonHata.contains('API_KEY')) {
+          rethrow;
+        }
       }
     }
-    throw Exception('Ses tanima basarisiz. Son hata: $sonHata');
+    throw Exception(
+      'Ses tanima basarisiz (model: $tercih). Son hata: $sonHata',
+    );
   }
 
   Future<String> _geminiSesTekModel(String base64Ses, String model) async {
