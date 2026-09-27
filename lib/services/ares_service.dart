@@ -250,9 +250,10 @@ class AresService extends ChangeNotifier {
 
     if (!settings.birincilHazir &&
         settings.birincilApi != ApiProvider.gemini) {
+      final etiket = settings.birincilEtiket;
       await konus(
         'Seçtiğin birincil API için anahtar eksik. '
-        'Ayarlar'dan ${settings.birincilEtiket} anahtarını ekle '
+        'Ayarlar ekranından $etiket anahtarını ekle '
         'veya birincil beyni Gemini yap.',
       );
       // Yine de Gemini ile dinlemeye devam edebiliriz
