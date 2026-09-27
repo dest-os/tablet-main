@@ -207,28 +207,76 @@ class LlmService {
     return text;
   }
 
-  /// Gemini metin — birden fazla model dener.
+  /// API anahtariyla kullanilabilir modelleri listeler.
+  Future<List<String>> _geminiModelleriListele() async {
+    try {
+      final uri = Uri.parse(
+        'https://generativelanguage.googleapis.com/v1beta/models'
+        '?key=${settings.geminiApiKey.trim()}',
+      );
+      final yanit = await http.get(uri).timeout(const Duration(seconds: 15));
+      if (yanit.statusCode != 200) return [];
+      final data = jsonDecode(yanit.body) as Map<String, dynamic>;
+      final models = data['models'] as List? ?? [];
+      final isimler = <String>[];
+      for (final m in models) {
+        final name = (m['name'] ?? '').toString(); // models/gemini-x
+        final methods = (m['supportedGenerationMethods'] as List? ?? [])
+            .map((e) => e.toString())
+            .toList();
+        if (!methods.contains('generateContent')) continue;
+        final id = name.replaceFirst('models/', '');
+        if (id.isNotEmpty) isimler.add(id);
+      }
+      return isimler;
+    } catch (e) {
+      debugPrint('Gemini model listesi alinamadi: $e');
+      return [];
+    }
+  }
+
+  /// Gemini metin — once listedeki modeller, sonra bilinen guncel isimler.
   Future<String> _geminiMetin({
     required String sistem,
     required String kullanici,
   }) async {
     final tercih = settings.geminiModel.trim();
+    // 2026 resmi metin modelleri (ai.google.dev)
+    final bilinen = <String>[
+      'gemini-3.8-flash',
+      'gemini-3.7-flash',
+      'gemini-3.6-flash',
+      'gemini-3.5-flash',
+      'gemini-3.5-flash-lite',
+      'gemini-2.5-flash',
+      'gemini-2.5-flash-lite',
+      'gemini-2.5-pro',
+    ];
+    final apiListesi = await _geminiModelleriListele();
+    // Flash / pro oncelikli siralama
+    final flashlar = apiListesi
+        .where((m) =>
+            m.contains('flash') &&
+            !m.contains('tts') &&
+            !m.contains('image') &&
+            !m.contains('live'))
+        .toList();
     final modeller = <String>[
       if (tercih.isNotEmpty) tercih,
-      'gemini-2.0-flash',
-      'gemini-1.5-flash',
-      'gemini-1.5-flash-latest',
-      'gemini-1.5-pro',
-      'gemini-pro',
+      ...flashlar,
+      ...apiListesi,
+      ...bilinen,
     ];
-    // Tekrarlari kaldir
     final sirali = <String>[];
     for (final m in modeller) {
       if (m.isNotEmpty && !sirali.contains(m)) sirali.add(m);
     }
+    if (sirali.isEmpty) {
+      throw Exception('Kullanilabilir Gemini modeli bulunamadi. Anahtari kontrol et.');
+    }
 
     String sonHata = '';
-    for (final model in sirali) {
+    for (final model in sirali.take(12)) {
       try {
         return await _geminiTekModel(
           model: model,
@@ -238,15 +286,16 @@ class LlmService {
       } catch (e) {
         sonHata = e.toString();
         debugPrint('Gemini model $model basarisiz: $e');
-        // 401/403 anahtar hatasi ise diger modellere gerek yok
         if (sonHata.contains('401') ||
             sonHata.contains('403') ||
-            sonHata.contains('API_KEY')) {
+            sonHata.contains('API_KEY_INVALID')) {
           rethrow;
         }
       }
     }
-    throw Exception('Hicbir Gemini modeli yanit vermedi. Son hata: $sonHata');
+    throw Exception(
+        'Hicbir Gemini modeli yanit vermedi. '
+        'Denenen: ${sirali.take(8).join(", ")}. Son hata: $sonHata');
   }
 
   Future<String> _geminiTekModel({
@@ -254,9 +303,9 @@ class LlmService {
     required String sistem,
     required String kullanici,
   }) async {
+    final key = settings.geminiApiKey.trim();
     final uri = Uri.parse(
-      'https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent'
-      '?key=${settings.geminiApiKey.trim()}',
+      'https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent',
     );
     final govde = jsonEncode({
       'contents': [
@@ -268,7 +317,14 @@ class LlmService {
       ],
     });
     final yanit = await http
-        .post(uri, headers: {'Content-Type': 'application/json'}, body: govde)
+        .post(
+          uri,
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': key,
+          },
+          body: govde,
+        )
         .timeout(const Duration(seconds: 30));
     if (yanit.statusCode != 200) {
       throw Exception(
