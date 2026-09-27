@@ -450,7 +450,7 @@ class AresService extends ChangeNotifier {
     }
 
     // 1b) Yerel komutlar: saat, tarih, hava (LLM gerekmez)
-    if (_yerelKomut(temiz, ham)) {
+    if (await _yerelKomut(temiz, ham)) {
       return;
     }
 
