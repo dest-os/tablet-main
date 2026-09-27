@@ -29,9 +29,9 @@ class ClapWakeService {
         return const Duration(milliseconds: 400);
       case 'yüksek':
       case 'yuksek':
-        return const Duration(milliseconds: 150);
+        return const Duration(milliseconds: 100);
       default:
-        return const Duration(milliseconds: 220);
+        return const Duration(milliseconds: 120);
     }
   }
 
@@ -44,9 +44,9 @@ class ClapWakeService {
         return const Duration(milliseconds: 2200);
       case 'yüksek':
       case 'yuksek':
-        return const Duration(milliseconds: 1800);
+        return const Duration(milliseconds: 2500);
       default:
-        return const Duration(milliseconds: 2000);
+        return const Duration(milliseconds: 2500);
     }
   }
 
