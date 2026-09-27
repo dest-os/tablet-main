@@ -336,13 +336,36 @@ class AresService extends ChangeNotifier {
     final bayt = await sesDosyasi.readAsBytes();
     final base64Ses = base64Encode(bayt);
 
-    final model = settings.geminiModel.trim().isEmpty
-        ? 'gemini-1.5-flash'
-        : settings.geminiModel.trim();
+    final tercih = settings.geminiModel.trim();
+    final modeller = <String>[
+      if (tercih.isNotEmpty) tercih,
+      'gemini-3.8-flash',
+      'gemini-3.7-flash',
+      'gemini-3.5-flash',
+      'gemini-2.5-flash',
+      'gemini-2.5-flash-lite',
+    ];
+    final sirali = <String>[];
+    for (final m in modeller) {
+      if (m.isNotEmpty && !sirali.contains(m)) sirali.add(m);
+    }
 
+    String sonHata = '';
+    for (final model in sirali) {
+      try {
+        return await _geminiSesTekModel(base64Ses, model);
+      } catch (e) {
+        sonHata = e.toString();
+        debugPrint('ARES STT model $model hata: $e');
+        if (sonHata.contains('401') || sonHata.contains('403')) rethrow;
+      }
+    }
+    throw Exception('Ses tanima basarisiz. Son hata: $sonHata');
+  }
+
+  Future<String> _geminiSesTekModel(String base64Ses, String model) async {
     final url = Uri.parse(
-      'https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent'
-      '?key=${settings.geminiApiKey}',
+      'https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent',
     );
 
     final govde = jsonEncode({
@@ -351,8 +374,8 @@ class AresService extends ChangeNotifier {
           'parts': [
             {
               'text':
-                  'Bu ses kaydında Türkçe olarak söylenen komutu, başka hiçbir '
-                  'açıklama ya da noktalama eklemeden, sadece düz metin olarak yaz.'
+                  'Bu ses kaydinda Turkce olarak soylenen komutu, baska hicbir '
+                  'aciklama ya da noktalama eklemeden, sadece duz metin olarak yaz.'
             },
             {
               'inline_data': {'mime_type': 'audio/wav', 'data': base64Ses},
@@ -362,74 +385,35 @@ class AresService extends ChangeNotifier {
       ],
     });
 
-    http.Response yanit;
-    try {
-      yanit = await http
-          .post(url, headers: {'Content-Type': 'application/json'}, body: govde)
-          .timeout(const Duration(seconds: 25));
-    } catch (e) {
-      throw Exception('internet/Gemini bağlantı hatası: $e');
-    }
+    final yanit = await http
+        .post(
+          url,
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': settings.geminiApiKey.trim(),
+          },
+          body: govde,
+        )
+        .timeout(const Duration(seconds: 25));
 
     if (yanit.statusCode != 200) {
-      // Model bulunamadıysa 1.5-flash'e düş
-      if (yanit.statusCode == 404 || yanit.body.contains('not found')) {
-        return _geminiYedekModel(sesDosyasi);
-      }
-      throw Exception(
-          'Gemini hata kodu ${yanit.statusCode}: '
+      throw Exception('Gemini hata kodu ${yanit.statusCode} ($model): '
           '${yanit.body.length > 150 ? yanit.body.substring(0, 150) : yanit.body}');
     }
 
     final data = jsonDecode(yanit.body) as Map<String, dynamic>;
-
     if (data['candidates'] == null) {
       final engelSebebi = data['promptFeedback']?['blockReason'];
       throw Exception(
-          'Gemini yanıt vermedi${engelSebebi != null ? ", sebep: $engelSebebi" : ""}');
+          'Gemini yanit vermedi ($model)${engelSebebi != null ? ", sebep: $engelSebebi" : ""}');
     }
 
     final metin = data['candidates']?[0]?['content']?['parts']?[0]?['text'];
     final sonuc = (metin ?? '').toString().trim();
     if (sonuc.isEmpty) {
-      throw Exception('Gemini boş metin döndürdü');
+      throw Exception('Gemini bos metin dondurdu ($model)');
     }
     return sonuc;
-  }
-
-  /// Model 404 verirse gemini-1.5-flash ile dene.
-  Future<String> _geminiYedekModel(File sesDosyasi) async {
-    final bayt = await sesDosyasi.readAsBytes();
-    final base64Ses = base64Encode(bayt);
-    final url = Uri.parse(
-      'https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent'
-      '?key=${settings.geminiApiKey}',
-    );
-    final govde = jsonEncode({
-      'contents': [
-        {
-          'parts': [
-            {
-              'text':
-                  'Bu ses kaydında Türkçe olarak söylenen komutu, başka hiçbir '
-                  'açıklama ya da noktalama eklemeden, sadece düz metin olarak yaz.'
-            },
-            {
-              'inline_data': {'mime_type': 'audio/wav', 'data': base64Ses},
-            },
-          ],
-        },
-      ],
-    });
-    final yanit = await http
-        .post(url, headers: {'Content-Type': 'application/json'}, body: govde)
-        .timeout(const Duration(seconds: 25));
-    if (yanit.statusCode != 200) {
-      throw Exception('Gemini yedek model de başarısız: ${yanit.statusCode}');
-    }
-    final data = jsonDecode(yanit.body) as Map<String, dynamic>;
-    final metin = data['candidates']?[0]?['content']?['parts']?[0]?['text'];
-    return (metin ?? '').toString().trim();
   }
 
   Future<void> _komutuIsle(String soylenen) async {
