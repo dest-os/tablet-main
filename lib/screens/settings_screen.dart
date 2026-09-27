@@ -115,7 +115,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       s.customApiBaseUrl = _customUrlCtrl.text;
       s.sahipAdi = _sahipCtrl.text;
       s.asistanAdi = _asistanCtrl.text;
-      s.geminiModel = _modelCtrl.text.isEmpty ? 'gemini-1.5-flash' : _modelCtrl.text;
+      s.geminiModel = _modelCtrl.text.isEmpty ? 'gemini-3.8-flash' : _modelCtrl.text;
       s.dinlemeSuresi = _dinlemeSuresi.clamp(3, 15);
       s.alkisHassasiyeti = _alkisHassasiyeti;
       s.birincilApi = _birincilApi;
@@ -151,7 +151,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     s.customAgentName =
         _agentNameCtrl.text.isEmpty ? 'Hermes' : _agentNameCtrl.text;
     s.geminiModel =
-        _modelCtrl.text.isEmpty ? 'gemini-1.5-flash' : _modelCtrl.text;
+        _modelCtrl.text.isEmpty ? 'gemini-3.8-flash' : _modelCtrl.text;
     s.birincilApi = _birincilApi;
     setState(() {
       _testEdiliyor = true;
@@ -460,7 +460,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             _normalAlan(
               etiket: 'Gemini Model Adı',
               controller: _modelCtrl,
-              ipucu: 'gemini-1.5-flash',
+              ipucu: 'gemini-3.8-flash',
             ),
             _apiAlani(
               etiket: 'OpenAI API Anahtarı (opsiyonel)',
