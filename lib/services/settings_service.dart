@@ -77,7 +77,7 @@ class SettingsService extends ChangeNotifier {
   String customAgentName = 'Hermes';
   String sahipAdi = 'İbrahim';
   String asistanAdi = 'ARES';
-  String geminiModel = 'gemini-1.5-flash';
+  String geminiModel = 'gemini-3.8-flash';
   int dinlemeSuresi = 6;
   String alkisHassasiyeti = 'orta';
   String birincilApi = ApiProvider.gemini;
@@ -109,7 +109,7 @@ class SettingsService extends ChangeNotifier {
         customAgentName = (map['custom_agent_name'] ?? 'Hermes').toString();
         sahipAdi = (map['sahip_adi'] ?? 'İbrahim').toString();
         asistanAdi = (map['asistan_adi'] ?? 'ARES').toString();
-        geminiModel = (map['gemini_model'] ?? 'gemini-1.5-flash').toString();
+        geminiModel = (map['gemini_model'] ?? 'gemini-3.8-flash').toString();
         dinlemeSuresi = (map['dinleme_suresi'] as num?)?.toInt() ?? 6;
         alkisHassasiyeti = (map['alkis_hassasiyeti'] ?? 'orta').toString();
         birincilApi = (map['birincil_api'] ?? ApiProvider.gemini).toString();
