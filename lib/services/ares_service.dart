@@ -336,13 +336,14 @@ class AresService extends ChangeNotifier {
     final base64Ses = base64Encode(bayt);
 
     final tercih = settings.geminiModel.trim();
+    // Yeni kullanicilarda lite/eski modeller 404 veriyor; sadece guncel stabil.
     final modeller = <String>[
       if (tercih.isNotEmpty) tercih,
       'gemini-3.8-flash',
       'gemini-3.7-flash',
+      'gemini-3.6-flash',
       'gemini-3.5-flash',
       'gemini-2.5-flash',
-      'gemini-2.5-flash-lite',
     ];
     final sirali = <String>[];
     for (final m in modeller) {
@@ -448,6 +449,11 @@ class AresService extends ChangeNotifier {
       }
     }
 
+    // 1b) Yerel komutlar: saat, tarih, hava (LLM gerekmez)
+    if (_yerelKomut(temiz, ham)) {
+      return;
+    }
+
     // 2) "YouTube ac", "WhatsAppi ac", "kamerayi baslat" (sonda ac/baslat)
     final acSonlari = <String>[
       ' uygulamasini ac',
@@ -528,6 +534,57 @@ class AresService extends ChangeNotifier {
     notifyListeners();
   }
 
+
+  Future<bool> _yerelKomut(String temiz, String ham) async {
+    // Saat
+    if (temiz.contains('saat kac') ||
+        temiz.contains('saat kaç') ||
+        temiz == 'saat' ||
+        temiz.contains('saati soyle') ||
+        temiz.contains('saati söyle')) {
+      final now = DateTime.now();
+      final s = now.hour.toString().padLeft(2, '0');
+      final d = now.minute.toString().padLeft(2, '0');
+      await konus('Saat $s $d.');
+      return true;
+    }
+    // Tarih
+    if (temiz.contains('tarih') ||
+        temiz.contains('bugun ne') ||
+        temiz.contains('bugün ne') ||
+        temiz.contains('gunlerden') ||
+        temiz.contains('günlerden') ||
+        temiz.contains('hangi gun') ||
+        temiz.contains('hangi gün')) {
+      const gunler = [
+        'pazartesi', 'sali', 'carsamba', 'persembe', 'cuma', 'cumartesi', 'pazar'
+      ];
+      const aylar = [
+        'ocak', 'subat', 'mart', 'nisan', 'mayis', 'haziran',
+        'temmuz', 'agustos', 'eylul', 'ekim', 'kasim', 'aralik'
+      ];
+      final now = DateTime.now();
+      final gunAd = gunler[now.weekday - 1];
+      final ayAd = aylar[now.month - 1];
+      await konus(
+        'Bugun ${now.day} $ayAd ${now.year}, $gunAd.',
+      );
+      return true;
+    }
+    // Hava - basit bilgi (widget zaten gosteriyor)
+    if (temiz.contains('hava durumu') ||
+        temiz.contains('hava nasil') ||
+        temiz.contains('hava nasıl') ||
+        temiz == 'hava') {
+      await konus(
+        'Hava bilgisini ekranin sag tarafindaki hava kutusunda gorebilirsin. '
+        'Detayli tahmin icin "hava durumu ara" diyebilirsin.',
+      );
+      return true;
+    }
+    return false;
+  }
+
   Future<void> _eylemiCalistir(AresTask gorev, String parametre) async {
     switch (gorev.eylem) {
       case 'kategori_ac':
@@ -558,6 +615,19 @@ class AresService extends ChangeNotifier {
     }
   }
 
+  /// Overlay X dugmesi: dinlemeyi/konusmayi kes, pasife don.
+  Future<void> kapat() async {
+    try {
+      await _tts.stop();
+      try {
+        await _kayitci.stop();
+      } catch (_) {}
+    } catch (_) {}
+    durum = AresDurum.pasif;
+    canliMetin = '';
+    notifyListeners();
+  }
+
   @override
   void dispose() {
     _kayitci.dispose();
@@ -565,3 +635,4 @@ class AresService extends ChangeNotifier {
     super.dispose();
   }
 }
+
