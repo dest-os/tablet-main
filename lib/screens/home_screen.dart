@@ -129,38 +129,43 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   Future<bool> _uygulamaAc(String soylenenAd) async {
     try {
-      final apps = await InstalledApps.getInstalledApps(true, false);
+      // Sistem uygulamalari da dahil (Kamera, Ayarlar vb.)
+      final apps = await InstalledApps.getInstalledApps(false, false);
       final aranan = _sadelestir(soylenenAd);
       if (aranan.isEmpty) return false;
 
-      // 1) Tam eşleşme
-      for (final app in apps) {
-        if (_sadelestir(app.name) == aranan) {
-          await InstalledApps.startApp(app.packageName);
-          return true;
-        }
-      }
-      // 2) Biri diğerini içeriyor
+      // Skorlama: en iyi esleseni sec
+      String? enIyiPaket;
+      int enIyiSkor = 0;
+
       for (final app in apps) {
         final ad = _sadelestir(app.name);
-        if (ad.contains(aranan) || aranan.contains(ad)) {
-          await InstalledApps.startApp(app.packageName);
-          return true;
-        }
-      }
-      // 3) Kelime bazlı
-      final kelimeler = aranan.split(' ').where((k) => k.isNotEmpty).toList();
-      if (kelimeler.isNotEmpty) {
-        for (final app in apps) {
-          final ad = _sadelestir(app.name);
-          if (kelimeler.every((k) => ad.contains(k))) {
-            await InstalledApps.startApp(app.packageName);
-            return true;
+        if (ad.isEmpty) continue;
+        int skor = 0;
+        if (ad == aranan) {
+          skor = 100;
+        } else if (ad.startsWith(aranan) || aranan.startsWith(ad)) {
+          skor = 80;
+        } else if (ad.contains(aranan) || aranan.contains(ad)) {
+          skor = 60;
+        } else {
+          final kelimeler = aranan.split(' ').where((k) => k.length > 1).toList();
+          if (kelimeler.isNotEmpty && kelimeler.every((k) => ad.contains(k))) {
+            skor = 50;
           }
         }
+        if (skor > enIyiSkor) {
+          enIyiSkor = skor;
+          enIyiPaket = app.packageName;
+        }
+      }
+
+      if (enIyiPaket != null && enIyiSkor >= 50) {
+        await InstalledApps.startApp(enIyiPaket);
+        return true;
       }
     } catch (e) {
-      debugPrint('ARES: uygulama açma hatası: $e');
+      debugPrint('ARES: uygulama acma hatasi: $e');
     }
     return false;
   }
