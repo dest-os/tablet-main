@@ -193,8 +193,7 @@ class AresService extends ChangeNotifier {
         }
         // Karşılama mesajını kişiselleştir
         final sahip = settings.sahipAdi.isNotEmpty ? settings.sahipAdi : 'İbrahim';
-        json['karsilama_mesaji'] =
-            'Merhaba $sahip, senin için ne yapabilirim?';
+        json['karsilama_mesaji'] = 'Dinliyorum $sahip.';
         return AresConfig.fromJson(json);
       }
     } catch (e) {
@@ -419,30 +418,79 @@ class AresService extends ChangeNotifier {
   Future<void> _komutuIsle(String soylenen) async {
     final cfg = _config;
     if (cfg == null || soylenen.trim().isEmpty) {
-      await konus(cfg?.anlasilmadiMesaji ?? 'Bunu anlayamadım.');
+      await konus(cfg?.anlasilmadiMesaji ?? 'Bunu anlayamadim.');
       return;
     }
 
-    final temiz = _trKucuk(soylenen.trim());
+    final ham = soylenen.trim();
+    final temiz = _trKucuk(ham);
 
+    // 1) Gorev listesi
     for (final gorev in cfg.gorevler) {
       if (gorev.tur == 'onek') {
         for (final onek in gorev.tetikleyiciler) {
           final onekTemiz = _trKucuk(onek);
           if (temiz.startsWith(onekTemiz)) {
-            final parametre =
-                soylenen.trim().substring(onek.trim().length).trim();
-            await _eylemiCalistir(
-                gorev, parametre.isEmpty ? soylenen.trim() : parametre);
+            final parametre = ham.length > onek.trim().length
+                ? ham.substring(onek.trim().length).trim()
+                : ham;
+            await _eylemiCalistir(gorev, parametre.isEmpty ? ham : parametre);
             return;
           }
         }
       } else {
-        for (final t in gorev.tetikleyiciler) {
-          if (temiz.contains(_trKucuk(t))) {
+        for (final tetik in gorev.tetikleyiciler) {
+          if (temiz.contains(_trKucuk(tetik))) {
             await _eylemiCalistir(gorev, gorev.parametre ?? '');
             return;
           }
+        }
+      }
+    }
+
+    // 2) "YouTube ac", "WhatsAppi ac", "kamerayi baslat" (sonda ac/baslat)
+    final acSonlari = <String>[
+      ' uygulamasini ac',
+      ' uygulamasini baslat',
+      ' i ac',
+      ' ı ac',
+      ' yi ac',
+      ' yı ac',
+      ' u ac',
+      ' ü ac',
+      ' ac',
+      ' baslat',
+      ' aç',
+      ' başlat',
+    ];
+    for (final son in acSonlari) {
+      final sonTemiz = _trKucuk(son);
+      if (temiz.endsWith(sonTemiz) && temiz.length > sonTemiz.length + 1) {
+        var appAdi = ham;
+        // Ham metinden son kismi dus
+        final lowerHam = _trKucuk(ham);
+        final idx = lowerHam.lastIndexOf(sonTemiz);
+        if (idx > 0) {
+          appAdi = ham.substring(0, idx).trim();
+        }
+        appAdi = appAdi.replaceAll(RegExp("[\"'.,!?]"), '').trim();
+        // Turkce ekleri temizle: YouTube'u -> YouTube
+        for (final ek in ["'u", "'ü", "'i", "'ı", "'yi", "'yı", " yi", " yı", " i", " ı", " u", " ü"]) {
+          if (_trKucuk(appAdi).endsWith(_trKucuk(ek)) && appAdi.length > ek.length + 1) {
+            appAdi = appAdi.substring(0, appAdi.length - ek.trim().length).trim();
+          }
+        }
+        if (appAdi.isNotEmpty) {
+          final bulundu = await onUygulamaAc?.call(appAdi) ?? false;
+          if (bulundu) {
+            await konus('$appAdi aciliyor.');
+          } else {
+            await konus(
+              _config?.uygulamaBulunamadiMesaji ??
+                  'Boyle bir uygulama bulamadim: $appAdi',
+            );
+          }
+          return;
         }
       }
     }
