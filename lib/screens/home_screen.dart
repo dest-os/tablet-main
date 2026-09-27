@@ -351,12 +351,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             ),
           ),
 
-          // ARES nabız animasyonu
+          // ARES nabiz animasyonu (sadece goz boyutu)
           Positioned(
-            left: w * 0.30,
-            top: h * 0.06,
-            width: w * 0.40,
-            height: h * 0.36,
+            left: w * 0.39,
+            top: h * 0.12,
+            width: w * 0.22,
+            height: w * 0.22,
             child: Center(
               child: AnimatedBuilder(
                 animation: _ares,
@@ -368,15 +368,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             ),
           ),
 
-          // ARES - orta hexagon/göz alanına dokununca elle uyandırma
+          // ARES goz - SADECE hexagon/goz alanina dokununca (kucuk hit area)
           Positioned(
-            left: w * 0.30,
-            top: h * 0.06,
-            width: w * 0.40,
-            height: h * 0.36,
+            left: w * 0.39,
+            top: h * 0.12,
+            width: w * 0.22,
+            height: w * 0.22,
             child: GestureDetector(
               onTap: _aresUyandir,
-              behavior: HitTestBehavior.translucent,
+              behavior: HitTestBehavior.opaque,
               child: Container(color: Colors.transparent),
             ),
           ),
