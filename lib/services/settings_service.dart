@@ -78,8 +78,8 @@ class SettingsService extends ChangeNotifier {
   String sahipAdi = 'İbrahim';
   String asistanAdi = 'ARES';
   String geminiModel = 'gemini-3.8-flash';
-  int dinlemeSuresi = 6;
-  String alkisHassasiyeti = 'orta';
+  int dinlemeSuresi = 4;
+  String alkisHassasiyeti = 'yüksek';
   String birincilApi = ApiProvider.gemini;
 
   bool _yuklendi = false;
@@ -110,8 +110,8 @@ class SettingsService extends ChangeNotifier {
         sahipAdi = (map['sahip_adi'] ?? 'İbrahim').toString();
         asistanAdi = (map['asistan_adi'] ?? 'ARES').toString();
         geminiModel = (map['gemini_model'] ?? 'gemini-3.8-flash').toString();
-        dinlemeSuresi = (map['dinleme_suresi'] as num?)?.toInt() ?? 6;
-        alkisHassasiyeti = (map['alkis_hassasiyeti'] ?? 'orta').toString();
+        dinlemeSuresi = (map['dinleme_suresi'] as num?)?.toInt() ?? 4;
+        alkisHassasiyeti = (map['alkis_hassasiyeti'] ?? 'yüksek').toString();
         birincilApi = (map['birincil_api'] ?? ApiProvider.gemini).toString();
         if (!ApiProvider.tumu.contains(birincilApi)) {
           birincilApi = ApiProvider.gemini;
