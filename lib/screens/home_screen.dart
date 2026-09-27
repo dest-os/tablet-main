@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:installed_apps/installed_apps.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../widgets/clock_widget.dart';
@@ -60,11 +61,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    // Uygulama arka plana gidince / öne gelince alkış dinlemeyi yönet
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.inactive) {
       _clapWake.duraklat();
     } else if (state == AppLifecycleState.resumed) {
+      // Sistem cubuklarini tekrar gizle
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
       if (!_aresMesgul) {
         _clapWake.devamEt();
       }
