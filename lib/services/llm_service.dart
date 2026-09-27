@@ -10,22 +10,62 @@ class LlmService {
 
   LlmService(this.settings);
 
-  /// Kısa Türkçe yanıt. Hata olursa exception fırlatır (sessiz null yok).
+  /// Kisa Turkce yanit. Birincil beyin basarisizsa (429/404) diger kayitli API'lere gecer.
   Future<String> akilliYanit(String kullaniciMesaji) async {
     final mesaj = kullaniciMesaji.trim();
     if (mesaj.isEmpty) {
-      throw Exception('Boş mesaj');
+      throw Exception('Bos mesaj');
     }
 
     final sistem = 'Sen ${settings.asistanAdi} adinda, ${settings.sahipAdi} adli '
-        'kullanicinin Turkce konus an kisa ve net bir asistanisin. '
+        'kullanicinin Turkce konusan kisa ve net bir asistanisin. '
         'Cevaplarin 1-3 cumleyi gecmesin. Kod veya markdown yazma.';
 
-    switch (settings.birincilApi) {
-      case ApiProvider.nvidia:
-        if (!settings.nvidiaHazir) {
-          throw Exception('NVIDIA API anahtari eksik');
+    // Sira: once birincil, sonra hazir olan digerleri
+    final siralar = <String>[
+      settings.birincilApi,
+      ApiProvider.nvidia,
+      ApiProvider.openai,
+      ApiProvider.grok,
+      ApiProvider.custom,
+      ApiProvider.claude,
+      ApiProvider.gemini,
+    ];
+    final denenen = <String>[];
+    for (final p in siralar) {
+      if (denenen.contains(p)) continue;
+      denenen.add(p);
+    }
+
+    String sonHata = '';
+    for (final provider in denenen) {
+      try {
+        final yanit = await _tekSaglayici(provider, sistem, mesaj);
+        if (yanit.trim().isNotEmpty) {
+          debugPrint('LlmService basarili provider: $provider');
+          return yanit;
         }
+      } catch (e) {
+        sonHata = e.toString();
+        debugPrint('LlmService $provider hata: $e');
+        // 401 anahtar yoksa sonraki; 429 kotada sonraki
+        continue;
+      }
+    }
+    throw Exception(
+      'Tum beyinler yanit veremedi. Son hata: $sonHata. '
+      'Gemini kota veya anahtarlari kontrol et.',
+    );
+  }
+
+  Future<String> _tekSaglayici(
+    String provider,
+    String sistem,
+    String mesaj,
+  ) async {
+    switch (provider) {
+      case ApiProvider.nvidia:
+        if (!settings.nvidiaHazir) throw Exception('NVIDIA anahtar yok');
         return await _openaiUyumluCagir(
           baseUrl: 'https://integrate.api.nvidia.com/v1',
           apiKey: settings.nvidiaApiKey,
@@ -36,9 +76,7 @@ class LlmService {
           kullanici: mesaj,
         );
       case ApiProvider.openai:
-        if (!settings.openaiHazir) {
-          throw Exception('OpenAI API anahtari eksik');
-        }
+        if (!settings.openaiHazir) throw Exception('OpenAI anahtar yok');
         return await _openaiUyumluCagir(
           baseUrl: 'https://api.openai.com/v1',
           apiKey: settings.openaiApiKey,
@@ -47,9 +85,7 @@ class LlmService {
           kullanici: mesaj,
         );
       case ApiProvider.grok:
-        if (!settings.grokHazir) {
-          throw Exception('Grok API anahtari eksik');
-        }
+        if (!settings.grokHazir) throw Exception('Grok anahtar yok');
         return await _openaiUyumluCagir(
           baseUrl: 'https://api.x.ai/v1',
           apiKey: settings.grokApiKey,
@@ -58,9 +94,7 @@ class LlmService {
           kullanici: mesaj,
         );
       case ApiProvider.custom:
-        if (!settings.customHazir) {
-          throw Exception('Ozel API URL veya anahtar eksik');
-        }
+        if (!settings.customHazir) throw Exception('Ozel API yok');
         return await _openaiUyumluCagir(
           baseUrl: _normalizeBase(settings.customApiBaseUrl),
           apiKey: settings.customApiKey,
@@ -69,15 +103,11 @@ class LlmService {
           kullanici: mesaj,
         );
       case ApiProvider.claude:
-        if (!settings.claudeHazir) {
-          throw Exception('Claude API anahtari eksik');
-        }
+        if (!settings.claudeHazir) throw Exception('Claude anahtar yok');
         return await _claudeCagir(sistem: sistem, kullanici: mesaj);
       case ApiProvider.gemini:
       default:
-        if (!settings.geminiHazir) {
-          throw Exception('Gemini API anahtari eksik');
-        }
+        if (!settings.geminiHazir) throw Exception('Gemini anahtar yok');
         return await _geminiMetin(sistem: sistem, kullanici: mesaj);
     }
   }
