@@ -155,7 +155,19 @@ class _ShortcutSheetState extends State<ShortcutSheet> {
     );
   }
 
-  Widget _buildIcon(ShortcutItem item) {
+  Future<void> _yaziliKomutGonder() async {
+    final metin = _komutCtrl.text.trim();
+    if (metin.isEmpty || widget.onTextCommand == null) return;
+    setState(() => _komutGonderiliyor = true);
+    try {
+      Navigator.pop(context);
+      await widget.onTextCommand!(metin);
+    } finally {
+      if (mounted) setState(() => _komutGonderiliyor = false);
+    }
+  }
+
+    Widget _buildIcon(ShortcutItem item) {
     final iconBytes = item.packageName != null ? _iconCache[item.packageName] : null;
     if (iconBytes != null) {
       return Image.memory(
@@ -265,7 +277,7 @@ class _ShortcutSheetState extends State<ShortcutSheet> {
                       textInputAction: TextInputAction.send,
                       onSubmitted: (_) => _yaziliKomutGonder(),
                       decoration: InputDecoration(
-                        hintText: 'ARES\'e yaz... (ör. sosyal aç)',
+                        hintText: "Komut yaz... (ornek: sosyal ac)",
                         hintStyle: TextStyle(color: Colors.white.withOpacity(0.35)),
                         filled: true,
                         fillColor: Colors.black.withOpacity(0.45),
